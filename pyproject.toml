@@ -1,0 +1,41 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "vidskim"
+version = "0.1.0"
+description = "Local-first, token-efficient audio/video skimming engine for AI agents."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [{ name = "Silas" }]
+keywords = ["ai-agent", "video", "asr", "ocr", "ffmpeg", "sherpa-onnx", "cli", "mcp"]
+dependencies = [
+    "typer>=0.12.0",
+    "rich>=13.7.0",
+    "sherpa-onnx>=1.10.0",
+    "numpy>=1.26.0",
+    "pillow>=10.0.0",
+    "yt-dlp>=2025.1.0",
+    "pyobjc-framework-Vision>=10.3; sys_platform == 'darwin'",
+    "rapidocr-onnxruntime>=1.4.0; sys_platform != 'darwin'",
+]
+
+[project.optional-dependencies]
+mcp = [
+    "mcp>=1.2.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+vidskim = "vidskim.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/vidskim"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
