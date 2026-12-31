@@ -70,3 +70,35 @@ def test_write_batch_index(tmp_path, result):
         "[context.md](../talk%20one/context.md) |"
     )
     assert rows[-1] == "| 2 | Demo | 00:10 | 0 |  | [context.md](../demo/context.md) |"
+
+
+def test_long_video_5min_chunks_and_cleanup(tmp_path):
+    segments = [
+        TranscriptSegment(i * 60, i * 60 + 40, f"Topic {i}: " + ("detail " * 15))
+        for i in range(18)  # 18 minutes -> 4 five-minute buckets (0-5, 5-10, 10-15, 15-18)
+    ]
+    keyframes = [
+        KeyframeItem(45, "keyframes/f1.jpg", "Architecture Diagram"),
+        KeyframeItem(620, "keyframes/f2.jpg", "Benchmark Table"),
+        KeyframeItem(980, "keyframes/f3.jpg", "Release Checklist"),
+    ]
+    long_res = SkimResult(
+        "long1", "lecture.mp4", "file", "System Design Lecture",
+        MediaInfo(1080, 1920, 1080), segments=segments, keyframes=keyframes, ocr_engine="apple-vision"
+    )
+    bundle = tmp_path / "lecture"
+    saved = write_bundle_outputs(long_res, bundle, max_chars=1200)
+    assert len(saved.chunk_paths) == 4
+    ctx = (bundle / "context.md").read_text(encoding="utf-8")
+    assert len(ctx) <= 1200
+    assert "## Chapters" in ctx
+    assert "15:00 - 18:00" in ctx
+    assert "Release Checklist" in ctx
+    chunk4 = (bundle / saved.chunk_paths[-1]).read_text(encoding="utf-8")
+    assert "Topic 17:" in chunk4
+    assert "`../keyframes/f3.jpg` — Release Checklist" in chunk4
+
+    # Re-running with ample max_chars cleans up stale chunks/ directory
+    saved_full = write_bundle_outputs(long_res, bundle, max_chars=50000)
+    assert saved_full.chunk_paths == []
+    assert not (bundle / "chunks").exists()

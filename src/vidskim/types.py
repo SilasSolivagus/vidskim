@@ -63,6 +63,7 @@ class SkimResult:
     meta_json_path: str = ""
     source_meta: dict[str, Any] = field(default_factory=dict)
     skim_options: dict[str, Any] = field(default_factory=dict)
+    chunk_paths: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

@@ -9,6 +9,7 @@ from typing import Annotated
 
 import typer
 
+from .clip import clip_media
 from .config import load_config
 from .formatters import format_ts
 from .models import clean_models, ensure_models, get_model_status
@@ -70,6 +71,29 @@ def read(
             f"{len(result.segments)} segments | {len(result.keyframes)} keyframes | {timing}"
         )
         typer.echo(result.context_md_path)
+
+
+@app.command()
+def clip(
+    source: str,
+    start: str,
+    end: str,
+    out: Annotated[Path | None, typer.Option("-o", "--out", dir_okay=False)] = None,
+    exact: Annotated[bool, typer.Option("--exact")] = False,
+    as_json: JsonOption = False,
+) -> None:
+    """Clip a local file or URL to a time range."""
+    try:
+        info = clip_media(source, start, end, out, exact=exact)
+    except (
+        FileNotFoundError, RuntimeError, ValueError, OSError, subprocess.CalledProcessError
+    ) as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    if as_json:
+        _json(info)
+    else:
+        typer.echo(info["output_path"])
 
 
 @app.command()

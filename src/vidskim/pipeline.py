@@ -10,7 +10,12 @@ from .audio import extract_wav_16k, probe_media
 from .cache import compute_url_hash, get_bundle_dir, load_cached_result
 from .config import AppConfig, load_config
 from .formatters import write_batch_index, write_bundle_outputs
-from .ingest import collect_inputs, extract_url, ingest_source
+from .ingest import (
+    collect_inputs,
+    extract_url,
+    ingest_source,
+    invalidate_download_cache,
+)
 from .keyframes import extract_keyframes
 from .ocr import run_ocr_on_keyframes
 from .types import KeyframeItem, SkimResult, TranscriptSegment
@@ -62,7 +67,16 @@ def skim_one(
         if hit := cached(bundle_dir):
             return hit
 
-        media = probe_media(source.local_path)
+        try:
+            media = probe_media(source.local_path)
+        except RuntimeError:
+            if source.source_type != "url":
+                raise
+            invalidate_download_cache(config.cache_dir, source.cache_key)
+            source = ingest_source(
+                source_input, config, work_dir, audio_only=audio_only
+            )
+            media = probe_media(source.local_path)
         result = SkimResult(
             cache_key=source.cache_key,
             source_input=source.source_input,
@@ -82,17 +96,26 @@ def skim_one(
             )
 
         def video(
-            max_frames: int = frame_limit, scene_threshold: float = 0.28
+            max_frames: int = frame_limit,
+            scene_threshold: float = 0.28,
+            gap_fill_sec: float | None = None,
         ) -> tuple[list[KeyframeItem], str]:
+            extract_kwargs: dict[str, int | float] = {
+                "max_frames": max_frames,
+                "scene_threshold": scene_threshold,
+            }
+            if gap_fill_sec is not None:
+                extract_kwargs["gap_fill_sec"] = gap_fill_sec
             frames = extract_keyframes(
                 source.local_path,
                 bundle_dir,
                 media.duration_sec,
-                max_frames=max_frames,
-                scene_threshold=scene_threshold,
+                **extract_kwargs,
             )
             return (
-                run_ocr_on_keyframes(frames, bundle_dir)
+                run_ocr_on_keyframes(
+                    frames, bundle_dir, max_workers=config.num_threads
+                )
                 if use_ocr
                 else (frames, "none")
             )
@@ -109,14 +132,20 @@ def skim_one(
         elif include_video:
             result.keyframes, result.ocr_engine = video()
 
+        speech_sec = sum(
+            max(0.0, seg.end_sec - seg.start_sec) for seg in result.segments
+        )
+        speech_ratio = (
+            speech_sec / media.duration_sec if media.duration_sec > 0 else 1.0
+        )
         if (
             include_video
             and max_frames is None
-            and not result.segments
             and media.duration_sec >= 15.0
+            and speech_ratio < 0.15
         ):
             result.keyframes, result.ocr_engine = video(
-                max_frames=24, scene_threshold=0.18
+                max_frames=24, scene_threshold=0.18, gap_fill_sec=6.0
             )
 
     result.elapsed_sec = round(perf_counter() - started, 3)

@@ -25,6 +25,8 @@ class AppConfig:
     default_max_frames: int = 12
     default_ocr: bool = True
     num_threads: int = 4
+    download_ttl_sec: int = 7200
+    download_max_bytes: int = 1_073_741_824
 
 
 def load_config(config_path: Path | None = None) -> AppConfig:
@@ -45,6 +47,8 @@ def load_config(config_path: Path | None = None) -> AppConfig:
         default_max_frames=settings.get("default_max_frames", 12),
         default_ocr=settings.get("default_ocr", True),
         num_threads=settings.get("num_threads", 4),
+        download_ttl_sec=settings.get("download_ttl_sec", 7200),
+        download_max_bytes=settings.get("download_max_bytes", 1_073_741_824),
     )
 
 

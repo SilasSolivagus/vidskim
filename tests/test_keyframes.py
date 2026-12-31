@@ -54,3 +54,31 @@ def test_clear_stale_frames(tmp_path):
     cover.touch()
     extract_keyframes(tmp_path / "video.mp4", tmp_path, 2, max_frames=0)
     assert list(output.iterdir()) == [cover]
+
+
+def test_gap_fill_captures_subtle_mid_gap_change(tmp_path):
+    # Subtle dark change that stays below high scene threshold (0.95) across a 10s span,
+    # separated by sharp cuts at 1s and 11s so scene detector leaves a 10s gap.
+    video = tmp_path / "dark_slides.mp4"
+    parts = [
+        "color=c=white:s=640x360:r=10:d=1",
+        "color=c=0x101014:s=640x360:r=10:d=4,drawbox=x=20:y=20:w=220:h=300:c=0x282830:t=fill",
+        "color=c=0x101014:s=640x360:r=10:d=6,drawbox=x=380:y=20:w=220:h=300:c=0x282830:t=fill",
+        "color=c=white:s=640x360:r=10:d=1",
+    ]
+    inputs = []
+    for p in parts:
+        inputs.extend(["-f", "lavfi", "-i", p])
+    subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-nostdin", *inputs,
+            "-filter_complex", "concat=n=4:v=1:a=0", "-c:v", "mpeg4", str(video),
+        ],
+        check=True,
+    )
+    without_gap = extract_keyframes(video, tmp_path / "no_gap", duration_sec=12, scene_threshold=0.35)
+    with_gap = extract_keyframes(
+        video, tmp_path / "with_gap", duration_sec=12, scene_threshold=0.35, gap_fill_sec=6.0, gap_step_sec=4.0
+    )
+    assert len(with_gap) > len(without_gap)
+    assert any(4.5 <= f.timestamp_sec <= 9.5 for f in with_gap)

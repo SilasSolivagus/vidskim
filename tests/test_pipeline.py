@@ -5,7 +5,7 @@ import pytest
 
 from vidskim import pipeline
 from vidskim.config import AppConfig
-from vidskim.types import MediaInfo, TranscriptSegment
+from vidskim.types import IngestedSource, MediaInfo, TranscriptSegment
 
 
 @pytest.fixture
@@ -37,12 +37,51 @@ def test_silent_slide_boost(skim):
     skim()
     assert [c.kwargs for c in pipeline.extract_keyframes.call_args_list] == [
         {"max_frames": 12, "scene_threshold": 0.28},
-        {"max_frames": 24, "scene_threshold": 0.18},
+        {"max_frames": 24, "scene_threshold": 0.18, "gap_fill_sec": 6.0},
     ]
 
 
-def test_no_boost_for_explicit_limit_or_speech(skim):
+def test_low_speech_boost_threshold_and_explicit_limit(skim):
+    # Explicit max_frames never triggers second pass
     skim(max_frames=5)
-    pipeline.transcribe_audio.return_value = [TranscriptSegment(0, 2, "Hello")]
-    skim()
-    assert pipeline.extract_keyframes.call_count == 2
+    assert pipeline.extract_keyframes.call_count == 1
+
+    # Low speech (< 15%: 1.5s / 15s = 10%) triggers adaptive slide boost
+    pipeline.transcribe_audio.return_value = [TranscriptSegment(0, 1.5, "Intro")]
+    skim(no_cache=True)
+    assert pipeline.extract_keyframes.call_count == 3
+
+    # Normal speech (>= 15%: 3.0s / 15s = 20%) does NOT trigger boost
+    pipeline.transcribe_audio.return_value = [TranscriptSegment(0, 3.0, "Full narration")]
+    skim(no_cache=True)
+    assert pipeline.extract_keyframes.call_count == 4
+
+
+def test_corrupted_cached_url_download_recovers(tmp_path, monkeypatch):
+    bad = tmp_path / "bad.mp4"
+    good = tmp_path / "good.mp4"
+    bad.write_bytes(b"corrupt")
+    good.write_bytes(b"valid")
+    cfg = AppConfig(tmp_path, tmp_path, tmp_path, [], default_ocr=False)
+
+    sources = iter(
+        [
+            IngestedSource("https://example.com/v", "url", bad, "Bad", "k1"),
+            IngestedSource("https://example.com/v", "url", good, "Good", "k1"),
+        ]
+    )
+    monkeypatch.setattr(pipeline, "ingest_source", lambda *a, **kw: next(sources))
+    invalidated = []
+    monkeypatch.setattr(
+        pipeline, "invalidate_download_cache", lambda cdir, key: invalidated.append(key)
+    )
+
+    def fake_probe(path):
+        if path == bad:
+            raise RuntimeError("ffprobe failed")
+        return MediaInfo(10, has_audio=False, has_video=False)
+
+    monkeypatch.setattr(pipeline, "probe_media", fake_probe)
+    res = pipeline.skim_one("https://example.com/v", cfg, no_cache=True)
+    assert res.title == "Good"
+    assert invalidated == ["k1"]

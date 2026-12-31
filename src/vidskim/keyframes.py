@@ -48,6 +48,8 @@ def extract_keyframes(
     max_frames: int = 12,
     scene_threshold: float = 0.28,
     max_edge: int = 1024,
+    gap_fill_sec: float | None = None,
+    gap_step_sec: float = 4.0,
 ) -> list[KeyframeItem]:
     output = bundle_dir / "keyframes"
     output.mkdir(parents=True, exist_ok=True)
@@ -79,6 +81,42 @@ def extract_keyframes(
                         "-frames:v", "1", str(path))
                 if path.is_file():
                     candidates.append((timestamp, path))
+
+        if (
+            gap_fill_sec is not None
+            and gap_fill_sec > 0
+            and gap_step_sec > 0
+            and duration_sec > 0
+        ):
+            candidates.sort(key=lambda item: item[0])
+            start_bound = 0.5 if duration_sec >= 1.0 else 0.0
+            end_bound = max(start_bound, duration_sec - 0.5)
+            points = [
+                start_bound,
+                *[t for t, _ in candidates if start_bound < t < end_bound],
+                end_bound,
+            ]
+            gap_idx = 0
+            for t_prev, t_next in zip(points, points[1:]):
+                if t_next - t_prev <= gap_fill_sec:
+                    continue
+                t = t_prev + gap_step_sec
+                while t <= t_next - 1.5:
+                    gap_path = work / f"gap_{gap_idx:04d}.png"
+                    gap_idx += 1
+                    _ffmpeg(
+                        "-ss",
+                        f"{t:.6f}",
+                        "-i",
+                        str(video_path),
+                        "-frames:v",
+                        "1",
+                        str(gap_path),
+                    )
+                    if gap_path.is_file():
+                        candidates.append((t, gap_path))
+                    t += gap_step_sec
+            candidates.sort(key=lambda item: item[0])
 
         unique = []
         previous = None

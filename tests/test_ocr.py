@@ -41,3 +41,26 @@ def test_adjacent_ocr_deduplication(tmp_path, monkeypatch):
     assert engine == "rapidocr"
     assert [frame.ocr_text for frame in result] == [f"{title}\n二十" for title in titles]
     assert [frame.ocr_deduped for frame in result] == [False, True, False]
+
+
+def test_parallel_ocr_preserves_order_and_dedup(tmp_path, monkeypatch):
+    import time
+
+    titles = ["Alpha", "Beta", "Beta", "Gamma", "Delta"]
+    frames = [KeyframeItem(i * 3, f"f_{i}.png") for i in range(len(titles))]
+    readings = {
+        make_slide(tmp_path / frame.path, title): title
+        for frame, title in zip(frames, titles)
+    }
+
+    def slow_reader(path: Path):
+        # Reverse sleep so earlier frames finish later, proving order preservation
+        if "f_0" in path.name:
+            time.sleep(0.03)
+        with Image.open(path) as image:
+            return readings[image.tobytes()]
+
+    monkeypatch.setattr(ocr, "ocr_image_rapidocr", slow_reader)
+    result, _ = ocr.run_ocr_on_keyframes(frames, tmp_path, engine="rapidocr", max_workers=4)
+    assert [f.ocr_text for f in result] == titles
+    assert [f.ocr_deduped for f in result] == [False, False, True, False, False]
