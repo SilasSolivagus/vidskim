@@ -44,6 +44,13 @@ def _local_path(value: str) -> Path | None:
         return None
 
 
+def _natural_key(value: str) -> list[int | str]:
+    return [
+        int(part) if part.isdigit() else part.lower()
+        for part in re.split(r"(\d+)", value)
+    ]
+
+
 def collect_inputs(target: str) -> list[str]:
     path = _local_path(target)
     if path and path.is_file() and path.suffix.lower() == ".txt":
@@ -53,8 +60,11 @@ def collect_inputs(target: str) -> list[str]:
         ]
     if path and path.is_dir():
         return sorted(
-            str(p) for p in path.rglob("*")
-            if p.suffix.lower() in MEDIA_EXTENSIONS and p.is_file()
+            (
+                str(p) for p in path.rglob("*")
+                if p.suffix.lower() in MEDIA_EXTENSIONS and p.is_file()
+            ),
+            key=_natural_key,
         )
     return [target]
 

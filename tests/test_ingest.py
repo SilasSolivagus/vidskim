@@ -5,7 +5,7 @@ from unittest.mock import call, patch
 import pytest
 
 from vidskim.config import AppConfig, FetcherRule
-from vidskim.ingest import _fetch, ingest_source, prune_download_cache
+from vidskim.ingest import _fetch, collect_inputs, ingest_source, prune_download_cache
 
 
 @pytest.mark.parametrize("fails_twice", [False, True])
@@ -78,3 +78,13 @@ def test_prune_download_cache_ttl_and_max_bytes(tmp_path):
     # now=1000, ttl=500 -> "old" expires; remaining "mid" (~105B) + "new" (~105B) > max_bytes=150 -> "mid" evicted
     prune_download_cache(downloads, ttl_sec=500, max_bytes=150, now=1000.0)
     assert [p.name for p in downloads.iterdir()] == ["new"]
+
+
+def test_collect_inputs_natural_directory_order(tmp_path):
+    for name in ["10.mp4", "2.mp4", "1.mp4", "12.mp4", "notes.md"]:
+        (tmp_path / name).touch()
+    got = [
+        item.rsplit("/", 1)[-1].rsplit("\\", 1)[-1]
+        for item in collect_inputs(str(tmp_path))
+    ]
+    assert got == ["1.mp4", "2.mp4", "10.mp4", "12.mp4"]

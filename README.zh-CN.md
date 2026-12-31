@@ -1,10 +1,11 @@
-![vidskim 横幅](assets/banner-zh.svg)
+![vidskim 横幅](https://raw.githubusercontent.com/SilasSolivagus/vidskim/main/assets/banner-zh.svg)
 
-<p align="center"><a href="./README.md">English</a> | <strong>简体中文</strong></p>
+<p align="center"><a href="https://github.com/SilasSolivagus/vidskim/blob/main/README.md">English</a> | <strong>简体中文</strong></p>
 
 <p align="center">
+  <a href="https://pypi.org/project/vidskim/"><img alt="PyPI" src="https://img.shields.io/pypi/v/vidskim?color=292929&amp;labelColor=484848"></a>
   <a href="https://github.com/SilasSolivagus/vidskim/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SilasSolivagus/vidskim/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="./LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-292929?labelColor=484848"></a>
+  <a href="https://github.com/SilasSolivagus/vidskim/blob/main/LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-292929?labelColor=484848"></a>
   <img alt="Python: 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-292929?labelColor=484848">
   <img alt="Privacy: 100% Local &amp; Zero Telemetry" src="https://img.shields.io/badge/Privacy-100%25%20Local%20%26%20Zero%20Telemetry-292929?labelColor=484848">
 </p>
@@ -12,7 +13,7 @@
 **不用上传整段录像，也能找到关键的那一分钟。** vidskim 在本地把音视频整理成带时间戳的 Markdown，对超长录像自动生成 5 分钟章节索引，并支持一秒无损剪出高光片段。
 
 <p align="center">
-  <img src="assets/demo.gif" alt="vidskim 终端实操演示" width="100%">
+  <img src="https://raw.githubusercontent.com/SilasSolivagus/vidskim/main/assets/demo.gif" alt="vidskim 终端实操演示" width="100%">
 </p>
 
 ## 使用前后对比
@@ -32,14 +33,17 @@
 
 **让 AI 助手安装，只需一句话：**
 
-> 安装 https://github.com/SilasSolivagus/vidskim 并运行 vidskim doctor
+> 运行 `uv tool install vidskim` 安装 vidskim 并执行 `vidskim doctor`
 
-**也可以在终端安装。** 请先准备好 [uv](https://docs.astral.sh/uv/) 和 Python 3.11 或更高版本，并确保 `PATH` 中能找到 `ffmpeg` 和 `ffprobe`。
+**也可以在终端直接运行。** 请先准备好 [uv](https://docs.astral.sh/uv/) 和 Python 3.11 或更高版本，并确保 `PATH` 中能找到 `ffmpeg` 和 `ffprobe`。
 
 ```sh
-uv tool install git+https://github.com/SilasSolivagus/vidskim.git
-vidskim doctor
-vidskim read "./meeting.mp4" --print
+# 免安装直接运行
+uvx vidskim doctor
+uvx vidskim read "./meeting.mp4" --print
+
+# 或安装为全局命令
+uv tool install vidskim
 ```
 
 刚安装时看到 `Models: missing` 属于正常情况。首次转写会下载语音模型。想离线处理本地文件，可以提前运行 `vidskim models download`。读取远程链接仍需联网。vidskim 不发送遥测数据。
@@ -49,7 +53,7 @@ vidskim read "./meeting.mp4" --print
 如果尚未安装 `vidskim`，先安装。处理文件前，检查 `doctor` 报告，补齐缺少的依赖。
 
 ```sh
-command -v vidskim >/dev/null || uv tool install git+https://github.com/SilasSolivagus/vidskim.git
+command -v vidskim >/dev/null || uv tool install vidskim
 vidskim doctor --json
 vidskim models download
 ```
@@ -131,7 +135,7 @@ media_glob = "*.mp4"
 如果客户端需要 MCP，先安装可选依赖，再让客户端通过标准输入输出（stdio）启动 `vidskim mcp`：
 
 ```sh
-uv tool install --force 'vidskim[mcp] @ git+https://github.com/SilasSolivagus/vidskim.git'
+uv tool install --force "vidskim[mcp]"
 vidskim mcp
 ```
 
@@ -145,7 +149,7 @@ vidskim mcp
    - **视频：** FFmpeg 按场景变化选帧，必要时改为等间隔采样。dHash 去除相似画面后，macOS 用 Apple Vision 识别文字，其他平台用 RapidOCR。
 3. **写入结果。** Markdown 省略重复的画面文字；超长录像自动切分 5 分钟 `chunks/` 并生成全片章节索引；批量处理按输入顺序建立索引。
 
-仓库内置了开箱即用的 AI Agent 技能文件：[英文通用版](./skills/vidskim/SKILL.md) 与 [简体中文版](./skills/vidskim/SKILL.zh-CN.md)。
+仓库内置了开箱即用的 AI Agent 技能文件：[英文通用版](https://github.com/SilasSolivagus/vidskim/blob/main/skills/vidskim/SKILL.md) 与 [简体中文版](https://github.com/SilasSolivagus/vidskim/blob/main/skills/vidskim/SKILL.zh-CN.md)。
 
 ## 开发
 
@@ -157,4 +161,4 @@ uv run --extra dev pytest -v
 
 ## 许可证（Apache-2.0）
 
-许可条款见 [LICENSE](./LICENSE)。
+许可条款见 [LICENSE](https://github.com/SilasSolivagus/vidskim/blob/main/LICENSE)。

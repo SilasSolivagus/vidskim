@@ -21,6 +21,10 @@ def clean_sensevoice_text(raw: str) -> tuple[str, str]:
     return _TAG.sub("", raw).strip(), lang
 
 
+def has_lexical_content(text: str) -> bool:
+    return any(ch.isalnum() for ch in text)
+
+
 def is_likely_bgm_hallucination(text: str, duration_sec: float) -> bool:
     word = text.strip().rstrip(".?!,").strip()
     return duration_sec < 1.2 and (
@@ -86,7 +90,11 @@ def transcribe_audio(
         recognizer.decode_stream(stream)
         result = stream.result
         text, lang = clean_sensevoice_text(result.text)
-        if not text or is_likely_bgm_hallucination(text, len(audio) / sample_rate):
+        if (
+            not text
+            or not has_lexical_content(text)
+            or is_likely_bgm_hallucination(text, len(audio) / sample_rate)
+        ):
             continue
         if not lang:
             lang = (getattr(result, "lang", "") or "").strip("<|>")

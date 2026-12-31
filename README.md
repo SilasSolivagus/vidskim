@@ -1,10 +1,11 @@
-![vidskim banner](assets/banner-en.svg)
+![vidskim banner](https://raw.githubusercontent.com/SilasSolivagus/vidskim/main/assets/banner-en.svg)
 
-<p align="center"><strong>English</strong> | <a href="./README.zh-CN.md">简体中文</a></p>
+<p align="center"><strong>English</strong> | <a href="https://github.com/SilasSolivagus/vidskim/blob/main/README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
+  <a href="https://pypi.org/project/vidskim/"><img alt="PyPI" src="https://img.shields.io/pypi/v/vidskim?color=292929&amp;labelColor=484848"></a>
   <a href="https://github.com/SilasSolivagus/vidskim/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/SilasSolivagus/vidskim/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="./LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-292929?labelColor=484848"></a>
+  <a href="https://github.com/SilasSolivagus/vidskim/blob/main/LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/License-Apache--2.0-292929?labelColor=484848"></a>
   <img alt="Python: 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-292929?labelColor=484848">
   <img alt="Privacy: 100% Local &amp; Zero Telemetry" src="https://img.shields.io/badge/Privacy-100%25%20Local%20%26%20Zero%20Telemetry-292929?labelColor=484848">
 </p>
@@ -12,7 +13,7 @@
 **Find the minute that matters without uploading the whole recording.** vidskim turns local audio and video into timestamped Markdown, chapters long recordings into 5-minute chunks, and clips highlights in under a second.
 
 <p align="center">
-  <img src="assets/demo.gif" alt="vidskim terminal demo" width="100%">
+  <img src="https://raw.githubusercontent.com/SilasSolivagus/vidskim/main/assets/demo.gif" alt="vidskim terminal demo" width="100%">
 </p>
 
 ## Before vs. After
@@ -32,14 +33,17 @@ The token counts are illustrative, not a benchmark. Savings depend on the model,
 
 **Ask your AI agent:**
 
-> Install https://github.com/SilasSolivagus/vidskim and run vidskim doctor
+> Install vidskim with `uv tool install vidskim` and run `vidskim doctor`
 
 **Or use the terminal.** You need [uv](https://docs.astral.sh/uv/), Python 3.11+, and `ffmpeg` and `ffprobe` on your `PATH`.
 
 ```sh
-uv tool install git+https://github.com/SilasSolivagus/vidskim.git
-vidskim doctor
-vidskim read "./meeting.mp4" --print
+# Run directly without installing
+uvx vidskim doctor
+uvx vidskim read "./meeting.mp4" --print
+
+# Or install globally
+uv tool install vidskim
 ```
 
 `Models: missing` is normal on first install. The first transcription downloads the speech models. Run `vidskim models download` ahead of time to process local files offline. Remote URLs still require network access. vidskim sends no telemetry.
@@ -49,7 +53,7 @@ vidskim read "./meeting.mp4" --print
 If `vidskim` is missing, install it. Check the doctor report for missing dependencies before processing media.
 
 ```sh
-command -v vidskim >/dev/null || uv tool install git+https://github.com/SilasSolivagus/vidskim.git
+command -v vidskim >/dev/null || uv tool install vidskim
 vidskim doctor --json
 vidskim models download
 ```
@@ -131,7 +135,7 @@ The first rule matching the domain or a subdomain wins. vidskim splits the comma
 For clients that require MCP, install the extra and configure the client to launch `vidskim mcp` over stdio:
 
 ```sh
-uv tool install --force 'vidskim[mcp] @ git+https://github.com/SilasSolivagus/vidskim.git'
+uv tool install --force "vidskim[mcp]"
 vidskim mcp
 ```
 
@@ -145,7 +149,7 @@ The server exposes `vidskim_read`, `vidskim_batch`, and `vidskim_doctor`. The CL
    - **Video:** FFmpeg selects scene changes or samples at regular intervals. dHash removes similar frames. Apple Vision on macOS or RapidOCR elsewhere reads the remaining images.
 3. **Write the bundle.** Suppress repeated OCR text, split long recordings into 5-minute `chunks/` with a full `## Chapters` table when exceeding `--max-chars`, and index batch runs in input order.
 
-Ready-to-use agent skills are included in [English](./skills/vidskim/SKILL.md) and [Simplified Chinese](./skills/vidskim/SKILL.zh-CN.md).
+Ready-to-use agent skills are included in [English](https://github.com/SilasSolivagus/vidskim/blob/main/skills/vidskim/SKILL.md) and [Simplified Chinese](https://github.com/SilasSolivagus/vidskim/blob/main/skills/vidskim/SKILL.zh-CN.md).
 
 ## Development
 
@@ -157,4 +161,4 @@ uv run --extra dev pytest -v
 
 ## License (Apache-2.0)
 
-See [LICENSE](./LICENSE) for terms.
+See [LICENSE](https://github.com/SilasSolivagus/vidskim/blob/main/LICENSE) for terms.

@@ -37,3 +37,19 @@ def test_vad_pre_roll(tmp_path, monkeypatch, offset, expected):
 def test_bgm_filter(text, expected):
     assert asr.is_likely_bgm_hallucination(text, 1.19) is expected
     assert not asr.is_likely_bgm_hallucination(text, 1.2)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (".", False),
+        ("。", False),
+        ("... ？！，", False),
+        ("继续。", True),
+        ("最後で。", True),
+        ("Slide 2", True),
+        ("123", True),
+    ],
+)
+def test_has_lexical_content(text, expected):
+    assert asr.has_lexical_content(text) is expected
